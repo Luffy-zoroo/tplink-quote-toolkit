@@ -1,25 +1,67 @@
 {
- "at": "2026-12-01",
+ "at": "2026-12-02",
  "paths": [
   {
-   "count": 5,
+   "count": 6,
    "path": "/Luffy-zoroo/tplink-quote-toolkit",
    "title": "Overview",
-   "uniques": 4
+   "uniques": 5
+  },
+  {
+   "count": 2,
+   "path": "/Luffy-zoroo/tplink-quote-toolkit/tree/traffic-data/data",
+   "title": "/tree/traffic-data/data",
+   "uniques": 1
+  },
+  {
+   "count": 1,
+   "path": "/Luffy-zoroo/tplink-quote-toolkit/branches",
+   "title": "/branches",
+   "uniques": 1
+  },
+  {
+   "count": 1,
+   "path": "/Luffy-zoroo/tplink-quote-toolkit/branches/all",
+   "title": "/branches/all",
+   "uniques": 1
+  },
+  {
+   "count": 1,
+   "path": "/Luffy-zoroo/tplink-quote-toolkit/branches/stale",
+   "title": "/branches/stale",
+   "uniques": 1
+  },
+  {
+   "count": 1,
+   "path": "/Luffy-zoroo/tplink-quote-toolkit/branches/yours",
+   "title": "/branches/yours",
+   "uniques": 1
   },
   {
    "count": 1,
    "path": "/Luffy-zoroo/tplink-quote-toolkit/pulls",
    "title": "/pulls",
    "uniques": 1
+  },
+  {
+   "count": 1,
+   "path": "/Luffy-zoroo/tplink-quote-toolkit/tree/traffic-data",
+   "title": "/tree/traffic-data",
+   "uniques": 1
   }
  ],
- "referrers": [],
+ "referrers": [
+  {
+   "count": 1,
+   "site": "github.com",
+   "uniques": 1
+  }
+ ],
  "totals": {
   "clones_count": 119,
-  "clones_uniques": 65,
-  "views_count": 6,
-  "views_uniques": 4,
+  "clones_uniques": 66,
+  "views_count": 14,
+  "views_uniques": 5,
   "window_days": 14
  }
 }

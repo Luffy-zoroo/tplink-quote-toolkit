@@ -41,6 +41,15 @@ def ok(msg):
     OK.append(msg)
 
 
+def _mask_mail(s):
+    """账号脱敏：liu***@tp-link.com.cn。自检输出会被人截图，不打印完整账号。"""
+    s = str(s or "")
+    if "@" in s:
+        n, d = s.split("@", 1)
+        return (n[:3] if len(n) > 3 else n) + "***@" + d
+    return (s[:3] + "***") if len(s) > 3 else "***"
+
+
 def _run_rel(p):
     return os.path.relpath(p, ROOT)
 
@@ -231,6 +240,48 @@ def check_runtime():
     if not used:
         warn("没找到配置文件", "跑数据包里的 生成配置.py，或参考 config.example.json 手写")
         print("  WARN 没找到配置文件 → 跑数据包里的 生成配置.py")
+
+    # CRM 凭据能不能解析出来（2026-12-04 补）
+    # 背景：README 让用户把账号填进配置文件的 crm 段，但 crm_query.resolve_creds()
+    # 当初只认 argv / 环境变量 / MEMORY.md —— 配置填了不生效，报「缺少凭据」（静默失败）。
+    # 这里只做「能不能解析出来」的检查，不联网；要验真能登录，用 --login。
+    try:
+        crm_dir = os.path.join(ROOT, "skills", "tplink-crm-readonly", "scripts")
+        if crm_dir not in sys.path:
+            sys.path.insert(0, crm_dir)
+        import crm_query as _cq
+
+        src = who = None
+        ce, cp = cfg.crm_creds()
+        if ce and cp:
+            src, who = "配置文件 crm 段", ce
+        elif os.environ.get("TP_CRM_EMAIL") and os.environ.get("TP_CRM_PASSWORD"):
+            src, who = "环境变量 TP_CRM_*", os.environ["TP_CRM_EMAIL"]
+        else:
+            me, mp = _cq._from_memory()
+            if me and mp:
+                src, who = "本机 MEMORY.md", me
+        if src:
+            ok("CRM 凭据可解析（来源：%s）" % src)
+            print("  OK   CRM 凭据 来源=%s  账号=%s" % (src, _mask_mail(who)))
+        else:
+            warn("CRM 凭据一处都没配，查价/查库存会直接退出",
+                 "在配置文件的 crm 段填 email/password，或设 TP_CRM_EMAIL / TP_CRM_PASSWORD")
+            print("  WARN CRM 凭据未配置 → 配置文件的 crm 段填 email/password")
+
+        # --login 时才真登一次（要联网，3~5 秒）
+        if "--login" in sys.argv and src:
+            em, pw = _cq.resolve_creds([])
+            op = _cq.make_opener()
+            who2, office = _cq.login(op, em, pw)
+            ok("CRM 登录成功（%s / %s）" % (who2, office))
+            print("  OK   CRM 登录成功：%s / %s" % (who2, office))
+    except SystemExit as exc:
+        warn("CRM 登录失败：%s" % exc, "账号密码或内网连通性有问题")
+        print("  WARN CRM 登录失败：%s" % str(exc).splitlines()[0])
+    except Exception as exc:
+        warn("CRM 凭据检查跳过：%s" % exc)
+        print("  WARN CRM 凭据检查跳过：%s" % exc)
 
     # 只读数据源：配了就必须在
     for key, label in (("kongbiao_json", "控标参数库"),

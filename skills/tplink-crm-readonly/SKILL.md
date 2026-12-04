@@ -1,7 +1,7 @@
 ---
 name: tplink-crm-readonly
 summary: TP-LINK 合作伙伴销售 CRM ($CRM_BASE) 只读查询 + 官网 (www.tp-link.com.cn) 规格参数兜底——API/直连，无需浏览器
-description: 当用户要在 TP-LINK 销售 CRM（$CRM_BASE/crm）里查询产品价格手册/标准价、业务折扣、**全国分仓库存**等只读数据，或在控标库查不到时去官网（www.tp-link.com.cn）拉规格参数，用本技能。沙箱无法装浏览器（公网被代理白名单拦截），改用 Python 标准库直连 HTTP。涵盖 CRM 登录/会话/接口、官网搜索/产品页/规格表提取、工程清单批量取数流程。价格**查到即自动落盘本地备份**（price_cache.py），CRM 不可达时可离线查价。库存查询见 `inv_check.py`：**HLJ 前缀是返修仓、默认不算可用库存**；「本办仓」按登录账号动态判定，不绑定任何办事处。
+description: 当用户要在 TP-LINK 销售 CRM（$CRM_BASE/crm）里查询产品价格手册/标准价、业务折扣、**全国分仓库存**等只读数据，或在控标库查不到时去官网（www.tp-link.com.cn）拉规格参数，用本技能。沙箱无法装浏览器（公网被代理白名单拦截），改用 Python 标准库直连 HTTP。涵盖 CRM 登录/会话/接口、官网搜索/产品页/规格表提取、工程清单批量取数流程。价格**查到即自动落盘本地备份**（price_cache.py），CRM 不可达时可离线查价。**库存查询请用 `tplink-inventory-check` 技能**：按仓库别名 `invAlias` 判定可发（成品仓/中心仓/共享仓可发，借样仓无实物/暂停出货仓不可发），**禁止按仓号前缀猜**；本技能内 `inv_check.py` 的「HLJ 前缀=返修仓」口径已于 2026-12-04 作废、仅作历史对照。「本办仓」按登录账号动态判定，不绑定任何办事处。
 agent_created: true
 ---
 
@@ -9,8 +9,9 @@ agent_created: true
 
 ## 适用场景
 - 查产品价格手册（标准价 / 阶梯价）、业务折扣、折扣产品、价格增量等只读数据。
-- **查库存**（全国分仓 / 本办仓 / 返修仓分开算）：用户问「这个型号还有货吗」「这单够不够发」
-  「整张清单看下缺哪些」时，用 `scripts/inv_check.py`，见下面「📦 库存查询」一节。
+- **查库存**（全国分仓 / 本办仓分开算）：用户问「这个型号还有货吗」「这单够不够发」
+  「整张清单看下缺哪些」时，**用 `tplink-inventory-check` 技能的 `scripts/inv_alias.py`**，
+  见下面「📦 库存查询」一节。本技能的 `inv_check.py` 口径已作废，只作历史对照。
 - 沙箱环境无法 `npm install -g agent-browser`（公网被本地代理 127.0.0.1:7897 白名单拦截，仅 TP-LINK 内网域名可达），所以**不要用浏览器自动化**，改用 Python 标准库。
 
 ## 关键事实（已实测 2026-08-27）
@@ -41,40 +42,20 @@ agent_created: true
   返回体键是 `results`，字段含 `invName / invAlias / officeName / shippingOrg / address`。
   用它来判「哪些仓是本办仓」；查外地仓中文名要靠它，通常查不到。
 
-## 📦 库存查询（2026-12-04 口径已更新）
+## 📦 库存查询（2026-12-04 起已迁到 `tplink-inventory-check` 技能）
 
-⚠️ **优先用 `tplink-inventory-check` skill 的 `scripts/inv_alias.py`**：现货判定**按仓库别名 `invAlias`**（成品仓/中心仓/共享仓=可发，借样仓无实物/暂停出货仓=不可发），**不要按仓号前缀猜**——HLJ44 是深圳中心仓、可发。
-下面 `inv_check.py` 的「HLJ 前缀=返修仓」口径**已作废**，仅保留作历史参考；两者冲突时以 `tplink-inventory-check` 为准。
+**本技能不再负责库存查询。** 用户问「有货吗 / 够不够 / 这单缺什么」时，用
+`tplink-inventory-check` 的 `scripts/inv_alias.py`，不要自己拼接口。
 
-用户问「有货吗 / 够不够 / 这单缺什么」时用技能脚本，**不要**自己拼接口。
+判定口径（新）：按仓库别名 `invAlias` —— 成品仓 / 中心仓 / 共享仓**可发**；
+借样仓（无实物）/ 暂停出货仓**不可发**；其他（如成品待处理仓）按不可发保守处理、标「待确认」。
+**禁止按仓号前缀猜。** `qty` 是账面量，不等于「现在下单一定发得出」。
 
-```bash
-python scripts/inv_check.py TL-KSG400 TL-AS8230          # 查指定型号
-python scripts/inv_check.py --from 清单.xlsx              # 整张清单批量查，标缺口
-python scripts/inv_check.py --from 清单.xlsx --json -     # 结果转 JSON 给程序/自己读
-python scripts/inv_check.py TL-KSG400 --include-refurb   # 把返修仓也算进可用（一般不要）
-python scripts/inv_check.py --refurb-prefix HLJ,RP ...   # 改返修仓前缀
-python scripts/inv_check.py --selftest                   # 离线自测
-```
-
-### 口径（⚠️ 已过时，2026-12-04 起以 tplink-inventory-check 的别名口径为准）
-
-1. ~~**`HLJ` 前缀 = 返修仓，返修品不算可发库存。** 用户 2026-11-25 明确。~~
-   **作废原因**：HLJ44=深圳中心仓、HLJ41=深圳全国共享仓，都是可发仓；按前缀一刀切会误判。
-   新口径：看 `invAlias`——成品仓/中心仓/共享仓可发，借样仓（无实物）/暂停出货仓不可发。
-   历史坑（仅供理解）：`TL-AZJ320` 全国 206 台里 201 台在 HLJ44，旧口径会当现货报出去 200 台。
-2. `qty` 是**账面库存**。接口没有可信的「已被订单占用」字段（`orderQty` 大多为 null），
-   所以「可用」= 账面量，**不等于「现在下单一定发得出」**。对客户只能说到这个程度。
-3. **本办仓按登录账号动态取**（`findInvPage`），上海/北京/南昌同一套逻辑，
-   **不许在代码或文档里写死某个办事处的仓号**。取不到时本办列显示 `-`，不猜。
-4. 返回是**全国**口径，不是本办口径。报价说「有现货」前，先看本办列。
-
-### 输出
-
-- 默认是给人看的简表：`型号 / 需 / 可用 / 本办 / 返修 / 在途 / 结论`，下面跟分仓明细。
-  结论只有五种：`查量` / `本办够` / `够(需调拨)` / `仅返修` / `缺 N`。
-- `--json 文件` 写文件，`--json -` 打到 stdout。**格式不锁死**，agent 可自行整理成表/段落。
-- 退出码：`0` 全部满足，`1` 有缺口，`2` 参数或配置问题 —— 批量脚本可直接判。
+> **历史（仅作理解，不要再实现）**：本技能原来的 `scripts/inv_check.py` 已于 2026-12-04 **删除**。
+> 它按「`HLJ` 前缀 = 返修仓」一刀切，但 `HLJ44` 是深圳中心仓、`HLJ41` 是深圳全国共享仓，**都可发** ——
+> 按前缀判会把现货报成返修、直接丢单。`TL-KSG400` 是活例子：旧脚本判「仅返修、可用 0」，
+> 按别名判实际可发 2 台（在 HLJ44）。
+> 之所以删而不是留警告：描述、正文、README 三处口径只要有一处没同步，模型就会踩旧坑。
 
 ## 💾 取价必须「查一次、备份一次」（2026-10-13 用户新规，**推翻「不做本地保留」**）
 
@@ -173,7 +154,10 @@ python license.py --list                          # 离线看映射表
 - 低于总部价的行：**才是真正要看的问题**，逐行列出并说明差多少。
 - ⚠️ 若某项目"监控类也是走总部档"属**项目特例**，**不要据此去改上面的产品线分档规则**（用户 2026-10-08 明确：那是特例，规则不动）。
 
-用现成脚本取数（凭据自动从 `~/.workbuddy/MEMORY.md` 读，也可用 `--email/--password` 或环境变量 `TP_CRM_EMAIL/TP_CRM_PASSWORD`）：
+用现成脚本取数。凭据按此优先级取：
+`--email/--password` → 环境变量 `TP_CRM_EMAIL/TP_CRM_PASSWORD` →
+**配置文件 `crm` 段**（`~/.workbuddy/tplink-toolkit.config.json`，README 让用户填的就是这里）→
+`~/.workbuddy/MEMORY.md`：
 
 ```bash
 <PY> <SKILL_DIR>/scripts/crm_query.py TL-KDP710-I TL-TUMS1500 ...   # 精确型号（自动按精确值再筛）
@@ -288,5 +272,8 @@ python license.py --list                          # 离线看映射表
 - **Bash 环境 PATH 可能不全**：报 `dirname: command not found` / `cd: null directory`（宿主 shim 报错）时，命令前先 `export PATH="/c/Users/admin/.workbuddy/binaries/PortableGit/versions/1.2.0/usr/bin:/c/Windows/System32:$PATH"`；**PowerShell 工具在部分会话里不回显 stdout**，改用 Bash 并把输出重定向到文件再读。
 - **业务折扣 `businessDiscount` 字段**：`/api/line/findByPage` **会返回**该字段（字符串，如 "0.39"），无需另查报价/项目报备接口。先前判断"不返回"是只看了首条非项目机型记录所致；实测在项目机型条目上明确存在。
 - 每个 Python 脚本是独立进程，SESSION cookie 不跨进程保留——没有"持久登录"残留，天然符合"用完即失效"。
-- **安全**：凭证按用户要求存于用户级 `~/.workbuddy/MEMORY.md`（明文、仅本机可读），跨对话复用；脚本运行时从此处取用，不在工作区文件里硬编码明文。聊天记录可能服务端留存，敏感操作仍须谨慎。
+- **安全**：凭据优先取配置文件 `crm` 段（`~/.workbuddy/tplink-toolkit.config.json`，`install.py` 会问你填），
+  其次环境变量 `TP_CRM_*`，最后回落用户级 `~/.workbuddy/MEMORY.md`（明文、仅本机可读，兼容旧配置）。
+  脚本运行时按这个顺序取用，**不在工作区文件里硬编码明文**。聊天记录可能服务端留存，敏感操作仍须谨慎。
+- **自检可以验凭据**：`python 自检.py` 会报凭据来源（不联网）；加 `--login` 会真登一次，验证账号密码和内网连通性。
 - 登录失败会返回 400（凭证错）或 404（路径错），据此排查。

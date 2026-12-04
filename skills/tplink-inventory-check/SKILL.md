@@ -57,8 +57,9 @@ $PY $S/inv_alias.py --selftest
 
 - 退出码：`0` 全满足，`1` 有缺口，`2` 参数/配置问题。
 - **凭据复用 `tplink-crm-readonly/scripts/crm_query.py` 的 `resolve_creds()`**，本技能不硬编码任何账号。
-  提供方式（任选一种）：`--email/--password` 参数、环境变量 `TP_CRM_EMAIL` / `TP_CRM_PASSWORD`、
-  或写进 `~/.workbuddy/MEMORY.md`（`crm_query.py` 会去读）。
+  提供方式按优先级（`crm_query.resolve_creds()`）：`--email/--password` 参数 →
+  环境变量 `TP_CRM_EMAIL` / `TP_CRM_PASSWORD` → **配置文件 `crm` 段**
+  （`~/.workbuddy/tplink-toolkit.config.json`，`install.py` 会问你填）→ `~/.workbuddy/MEMORY.md`。
 - **依赖定位顺序**：`TP_CRM_SCRIPTS` 环境变量 → `~/.workbuddy/skills/tplink-crm-readonly/scripts`
   → 仓库内同级目录 `../../tplink-crm-readonly/scripts`。两个技能请装在同一 `skills` 目录下。
 - **本机 Python 可能没装 openpyxl 且无 pypi 源装不上** → `--from` 不可用。兜底：用表格工具读清单拿到「型号+需求数量」，写成 `[(model, need), ...]`，直接调用 `inv_alias.check(op, model, need, local_set)`；或把清单临时转 xlsx 之外的格式手传型号。详见 `references/workflow.md`。

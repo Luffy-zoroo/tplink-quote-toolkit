@@ -607,9 +607,9 @@ def combo_total_price(op, models_str, kb_idx=None, rate_spec=None):
 
 # ------------------------------------------------------------------ CRM
 def resolve_crm_creds(email=None, password=None):
-    """找 CRM 凭据：命令行参数 → 配置文件 crm 段 → ~/.workbuddy/MEMORY.md。
+    """找 CRM 凭据：命令行参数 → 环境变量 TPKIT_CRM_* / TP_CRM_* → 配置文件 crm 段 → ~/.workbuddy/MEMORY.md。
 
-    返回 (email, pwd)，可能都是 None（三处都没有）。
+    返回 (email, pwd)，可能都是 None（四处都没有）。
     抽成函数是因为 one_query.py 也要用同一套规则 —— 凭据来源只留一份，
     别让两个脚本各记一套"配置里没有就去哪找"。
     """
@@ -618,9 +618,13 @@ def resolve_crm_creds(email=None, password=None):
     # 环境变量优先于配置文件：网页版按"每个人自己的 CRM 账号"跑，
     # 用环境变量传，密码就不会出现在进程命令行里（argv 全机可见）。
     if not email:
-        email = (os.environ.get('TPKIT_CRM_EMAIL') or '').strip() or None
+        # TPKIT_CRM_* 是本技能（含网页版）用的；TP_CRM_* 是 crm_query / inv_alias 那套。
+        # 两个都认，否则用户设了一个、另一个技能不认，又是"配了不生效"的静默失败。
+        email = (os.environ.get('TPKIT_CRM_EMAIL')
+                 or os.environ.get('TP_CRM_EMAIL') or '').strip() or None
     if not pwd:
-        pwd = (os.environ.get('TPKIT_CRM_PASSWORD') or '').strip() or None
+        pwd = (os.environ.get('TPKIT_CRM_PASSWORD')
+               or os.environ.get('TP_CRM_PASSWORD') or '').strip() or None
     if not email or not pwd:
         try:
             _ce, _cp = cfg.crm_creds()
@@ -998,7 +1002,7 @@ def main():
     ap.add_argument('--param-col', default='J', help='参数列（默认 J）')
     ap.add_argument('--price-col', default='K', help='含税单价列（默认 K）')
     ap.add_argument('--kb', default=DEFAULT_KB, help='控标库 JSON 路径')
-    ap.add_argument('--email', default=None, help='CRM 账号（不填则读 ~/.workbuddy/MEMORY.md）')
+    ap.add_argument('--email', default=None, help='CRM 账号（不填则按 环境变量 TPKIT_CRM_*/TP_CRM_* → 配置文件 crm 段 → MEMORY.md 取）')
     ap.add_argument('--password', default=None, help='CRM 密码')
     ap.add_argument('--no-crm', action='store_true', help='跳过 CRM，只填参数不填价格')
     ap.add_argument('--no-sanitize', action='store_true', help='不做品牌词清洗（不推荐）')

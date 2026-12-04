@@ -17,6 +17,59 @@
 
 ---
 
+## 2026-12-04（补3） · 修「配置里填了 CRM 账号却不生效」
+
+**问题**：README 和 `00-先读我.md` 都让你把 CRM 账号填进配置文件的 `crm` 段，
+但 `crm_query.resolve_creds()` **只认** 命令行参数 / 环境变量 `TP_CRM_*` / `MEMORY.md` 三处，
+**根本没读配置文件**。结果：按文档填完去跑，直接报「缺少凭据」。
+这属于静默失败 —— 自检当时只校验「路径对不对、文件能不能读」，从不校验凭据有没有被谁用上。
+
+**改了什么**
+
+- **`crm_query.resolve_creds()` 增加配置来源**，现在的优先级是：
+
+  | 优先级 | 来源 |
+  |---|---|
+  | 1 | 命令行 `--email` / `--password` |
+  | 2 | 环境变量 `TP_CRM_EMAIL` / `TP_CRM_PASSWORD` |
+  | 3 | **配置文件 `crm` 段**（`~/.workbuddy/tplink-toolkit.config.json`）← 以前漏了这级 |
+  | 4 | `~/.workbuddy/MEMORY.md`（兼容旧配置） |
+
+  查价、查库存、停产核验全部走这个函数，所以三个技能一起修好了。
+- **报错文案重写**：不再是「缺少凭据」四个字，而是列出四种填法 + **实际生效的配置文件完整路径**，
+  照着改就能通。
+- **`autofill_quote.py` 的环境变量名统一**：它原来只认 `TPKIT_CRM_*`，而 `crm_query` 只认 `TP_CRM_*`
+  —— 设了这头那头不认，同一类坑。现在两个前缀都认。
+- **`自检.py` 增加两道检查**：
+  - 默认报「CRM 凭据可解析，来源=配置文件 crm 段，账号=liu\*\*\*@…」（不联网、账号脱敏）
+  - 加 `--login` 才真登一次，验证账号密码和内网连通性：`python 自检.py --login`
+
+**你要不要动手**：🔴 `git pull` → `python install.py` → **重启 WorkBuddy**。
+装完可以顺手跑一句 `python 自检.py --login`，看到「CRM 登录成功」就说明凭据链路通了。
+
+---
+
+## 2026-12-04（补2） · 删掉旧库存脚本，旧口径彻底清场
+
+**改了什么**
+
+- **删除 `skills/tplink-crm-readonly/scripts/inv_check.py`**。它按「`HLJ` 前缀 = 返修仓」一刀切，
+  与 12-04 起启用的别名口径冲突。留着它 + 只在正文标注「已作废」不够 ——
+  技能的 **frontmatter description 和 README 功能表当时还写着旧口径**，模型只读描述就会踩坑。
+  现在仓库里只剩一条正确的库存路径：`tplink-inventory-check/scripts/inv_alias.py`。
+- **三处口径同步改净**：`tplink-crm-readonly/SKILL.md` 的 description、适用场景、正文库存一节，
+  以及 `README.md` 功能表，全部指向新技能。
+- 旧脚本的教训以「历史」形式留在 `SKILL.md` 里（为什么删、`TL-KSG400` 的实例），
+  以后不会再有人重新实现一遍「按前缀判返修」。
+
+**你要不要动手**：🔴 `git pull` → `python install.py` → **重启 WorkBuddy**
+（description 变了，不重启模型还可能以为库存归老技能管）。
+
+> ⚠️ 如果你本地脚本里调用过 `inv_check.py`（比如自建批量任务），改成
+> `python ~/.workbuddy/skills/tplink-inventory-check/scripts/inv_alias.py --from 清单.xlsx`。
+
+---
+
 ## 2026-12-04（补） · 库存报告标题不再写死，改成每次必出
 
 **改了什么**

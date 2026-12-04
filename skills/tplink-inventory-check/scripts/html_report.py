@@ -1,17 +1,23 @@
 # -*- coding: utf-8 -*-
-"""把库存 payload 渲染为单文件离线 HTML：总览 tab + 每个产品详情 tab。"""
+"""把库存 payload 渲染为单文件离线 HTML：总览 tab + 每个产品详情 tab。
+
+标题不写死：取 payload["title"]（可由 inv_alias.py --title 传入），
+默认「TP-LINK 产品库存核对」。
+"""
+import html
 import json
 
 
-def render(payload, out_path):
+def render(payload, out_path, title=None):
     data_json = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    title_esc = html.escape((title or payload.get("title") or "TP-LINK 产品库存核对").strip())
 
     HTML = r'''<!DOCTYPE html>
     <html lang="zh-CN">
     <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>TP-LINK 全光网络产品 · 库存核对</title>
+    <title>__TITLE__</title>
     <style>
     :root{
       --bg:#f4f6f9; --panel:#fff; --ink:#1f2733; --sub:#667085; --line:#e4e8ee;
@@ -73,7 +79,7 @@ def render(payload, out_path):
     </head>
     <body>
     <div class="wrap">
-      <h1>TP-LINK 全光网络产品 · 库存核对</h1>
+      <h1>__TITLE__</h1>
       <div class="meta" id="meta"></div>
       <div class="cards" id="cards"></div>
       <div class="tabs" id="tabs"></div>
@@ -114,7 +120,7 @@ def render(payload, out_path):
     const panelsEl = document.getElementById('panels');
     let ph = '<div class="panel active" id="panel-all">';
     ph += '<div class="note">⚠ 共 '+bad.length+' 个型号不满足：'+bad.map(x=>esc(x.model)+'（'+esc(x.verdict)+'）').join('、')+
-          '。点击表格任意一行查看该型号的全部 32 个仓明细。</div>';
+          '。点击表格任意一行查看该型号的全部仓库明细。</div>';
     ph += '<table><thead><tr><th>型号</th><th>名称</th><th class="num">需求</th><th class="num">可出货</th>'+
           '<th class="num">不可发仓</th><th class="num">本办</th><th>结论</th><th class="num">可发率</th></tr></thead><tbody>';
     items.forEach((x,i)=>{
@@ -182,5 +188,5 @@ def render(payload, out_path):
     '''
 
     with open(out_path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(HTML.replace("__DATA__", data_json))
+        f.write(HTML.replace("__TITLE__", title_esc).replace("__DATA__", data_json))
     return out_path

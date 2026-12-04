@@ -210,6 +210,7 @@ def main(argv):
     ap.add_argument("--qty-col", type=int)
     ap.add_argument("--json", dest="json_out")
     ap.add_argument("--html", dest="html_out")
+    ap.add_argument("--title", help="HTML 报告标题（默认「TP-LINK 产品库存核对」；可写项目名）")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
 
@@ -242,6 +243,7 @@ def main(argv):
     bad = print_report(checked)
 
     payload = {"generated": "本机查询", "login": "%s / %s" % (who, office),
+               "title": a.title or "TP-LINK 产品库存核对",
                "rule": "可发=成品仓/中心仓/共享仓；不可发=借样仓(无实物)/暂停出货仓；其他按不可发保守处理",
                "local": sorted(local_set), "items": checked}
     if a.json_out:
@@ -253,7 +255,7 @@ def main(argv):
             print("已写 JSON:", a.json_out)
     if a.html_out:
         from html_report import render
-        render(payload, a.html_out)
+        render(payload, a.html_out, a.title)
         print("已写 HTML:", a.html_out)
     return 1 if bad else 0
 

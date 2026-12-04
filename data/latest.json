@@ -1,11 +1,11 @@
 {
- "at": "2026-12-02",
+ "at": "2026-12-04",
  "paths": [
   {
-   "count": 6,
+   "count": 4,
    "path": "/Luffy-zoroo/tplink-quote-toolkit",
    "title": "Overview",
-   "uniques": 5
+   "uniques": 3
   },
   {
    "count": 2,
@@ -58,10 +58,10 @@
   }
  ],
  "totals": {
-  "clones_count": 119,
-  "clones_uniques": 66,
-  "views_count": 14,
-  "views_uniques": 5,
+  "clones_count": 128,
+  "clones_uniques": 70,
+  "views_count": 12,
+  "views_uniques": 3,
   "window_days": 14
  }
 }
